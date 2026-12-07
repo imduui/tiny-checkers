@@ -13,29 +13,30 @@ JV=[[S((RC[a][0]+RC[z][0])//2,(RC[a][1]+RC[z][1])//2) if abs(RC[z][0]-RC[a][0])=
 NM={chr(97+f)+str(r+1):S(r,f) for r in range(8) for f in range(8) if(r+f)%2==0}
 SN=[chr(97+RC[i][1])+str(RC[i][0]+1) for i in range(32)]
 M={".":0,"b":1,"B":2,"w":-1,"W":-2}
-def caps(b,s):
- o=[]
+PM=[];PK=[]
+for i,(r,f) in enumerate(RC):
+ c=4 if 2<=r<=5 and 2<=f<=5 else 0
+ PM.append(100+r*7+(6 if r==0 else 0)+c);PK.append(240+c)
+EV=[[-PK[31-i] for i in range(32)],[-PM[31-i] for i in range(32)],[0]*32,PM,PK]
+K=[[[],[]] for _ in range(40)]
+H=[[0]*32 for _ in range(32)]
+def mv(b,s):
+ c=[];o=[];fw=s>0
  def rec(p,pa):
-  x=0
+  x=0;kg=abs(b[p])==2
   for dr,ov,la in J[p]:
-   if b[ov]*s<0 and not b[la] and((s>0)==(dr>0) or abs(b[p])==2):
+   if b[ov]*s<0 and not b[la] and(fw==(dr>0) or kg):
     x=1;v=b[ov];w=b[p];b[ov]=0;b[la]=w;b[p]=0
-    if(s>0 and la//4==7)or(s<0 and la//4==0):b[la]=2*s;o.append(pa+[la])
+    if(s>0 and la//4==7)or(s<0 and la//4==0):b[la]=2*s;c.append(pa+[la])
     else:rec(la,pa+[la])
     b[ov]=v;b[la]=0;b[p]=w
-  if not x and len(pa)>1:o.append(pa)
- for i,v in enumerate(b):
-  if v*s>0:rec(i,[i])
- return o
-def mv(b,s):
- c=caps(b,s)
- if c:return c
- o=[]
+  if not x and len(pa)>1:c.append(pa)
  for i,v in enumerate(b):
   if v*s>0:
+   rec(i,[i])
    for dr,t in N[i]:
-    if not b[t] and((s>0)==(dr>0) or abs(v)==2):o.append([i,t])
- return o
+    if not b[t] and(fw==(dr>0) or abs(v)==2):o.append([i,t])
+ return c or o
 def do(b,m):
  v=b[m[0]];b[m[0]]=0;c=[]
  for a,z in zip(m,m[1:]):
@@ -50,12 +51,7 @@ def un(b,m,v,c):
 def ev(b,s):
  t=0
  for i,v in enumerate(b):
-  if v:
-   r,f=RC[i];c=4 if 2<=r<=5 and 2<=f<=5 else 0
-   if v==1:t+=100+r*7+(6 if r==0 else 0)+c
-   elif v==-1:t-=100+(7-r)*7+(6 if r==7 else 0)+c
-   elif v==2:t+=240+c
-   else:t-=240+c
+  if v:t+=EV[v+2][i]
  return t*s
 T={};ND=0;BG=20000
 class A(Exception):pass
@@ -78,11 +74,14 @@ def sr(b,s,d,a,be):
  def mk(m):
   v=0
   if m==tm:return-99999
+  if d>0 and m in K[d]:return-50000
   for x,y in zip(m,m[1:]):
    q=JV[x][y]
    if q>=0:v+=100 if abs(b[q])==1 else 240
-  if(b[m[0]]>0 and RC[m[-1]][0]==7)or(b[m[0]]<0 and RC[m[-1]][0]==0):v+=50
-  return-v
+  if v:
+   if(b[m[0]]>0 and RC[m[-1]][0]==7)or(b[m[0]]<0 and RC[m[-1]][0]==0):v+=50
+   return-v
+  return-H[m[0]][m[-1]]
  ms.sort(key=mk);bv=-10**9;bm=ms[0];al=a;oa=a
  for m in ms:
   v,c=do(b,m)
@@ -90,7 +89,11 @@ def sr(b,s,d,a,be):
   un(b,m,v,c)
   if x>bv:bv=x;bm=m
   if bv>al:al=bv
-  if al>=be:break
+  if al>=be:
+   if d>0 and JV[m[0]][m[1]]<0:
+    if m!=K[d][0]:K[d][1]=K[d][0];K[d][0]=m
+    H[m[0]][m[-1]]+=1<<d
+   break
  if k:
   fl=2 if bv<=oa else 1 if bv>=be else 0
   T[k]=(d,fl,bv,bm)
