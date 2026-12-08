@@ -53,7 +53,7 @@ def ev(b,s):
  for i,v in enumerate(b):
   if v:t+=EV[v+2][i]
  return t*s
-T={};ND=0;BG=20000
+T={};ND=0;BG=10000
 class A(Exception):pass
 def sr(b,s,d,a,be):
  global ND;ND+=1
